@@ -1,0 +1,8 @@
+{
+  "appId": "ua.smak.tyzhden",
+  "appName": "Смак тижня",
+  "webDir": "out",
+  "android": {
+    "allowMixedContent": true
+  }
+}

@@ -1,0 +1,27 @@
+node_modules
+.next
+out
+*.tsbuildinfo
+.DS_Store
+
+# Local environment
+.env
+.env.*
+
+# Release artifacts and signing material
+*.apk
+*.aab
+*.jks
+*.keystore
+keystore.properties
+*.keystore.properties
+
+# Android generated files
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/app/src/main/res/xml/config.xml
