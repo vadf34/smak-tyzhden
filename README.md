@@ -1,5 +1,10 @@
 # Смак тижня
 
+## Завантажити APK
+
+Готовий APK для Android 6.0+: [GitHub Releases](https://github.com/vadf34/smak-tyzhden/releases/latest).
+
+
 Розумний планувальник тижневого раціону під бюджет із прив’язкою до українських супермаркетів.
 Інтерфейс українською, валюта — гривня (₴), mobile-first PWA на Next.js + Tailwind CSS + Lucide.
 Стан зберігається в `localStorage`, тому план не зникає після оновлення сторінки.
