@@ -37,7 +37,8 @@ APK="$ROOT/smak-tyzhden-$VERSION.apk"
 
 echo "▶ Вирівнювання та підпис…"
 "$ZIPALIGN" -f 4 "$UNSIGNED" "$ALIGNED"
-"$APKSIGNER" sign --ks "$KEYSTORE" --ks-pass "file:$KEYPASS_FILE" --key-pass "file:$KEYPASS_FILE" --v1-signing-enabled true --v2-signing-enabled true --out "$APK" "$ALIGNED"
+PASS="$(tr -d "\r\n" < "$KEYPASS_FILE")"
+"$APKSIGNER" sign --ks "$KEYSTORE" --ks-pass "pass:$PASS" --key-pass "pass:$PASS" --v1-signing-enabled true --v2-signing-enabled true --out "$APK" "$ALIGNED"
 "$APKSIGNER" verify --print-certs "$APK"
 rm -f "$ALIGNED"
 
