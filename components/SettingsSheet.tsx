@@ -1,7 +1,8 @@
 "use client";
 
-import { RefreshCw, SlidersHorizontal, Users, Wallet } from "lucide-react";
+import { Languages, RefreshCw, SlidersHorizontal, Users, Wallet } from "lucide-react";
 import { CATALOG_SOURCE, RECIPES, STORES } from "@/lib/data";
+import { LANGS, formatMoney, formatNumber, storeShort, useI18n } from "@/lib/i18n";
 import { budgetInfo, money } from "@/lib/planner";
 import type { Plan, Profile } from "@/lib/types";
 import { Button, Card, Counter, InfoPlate, Modal, SectionTitle, Toggle } from "./ui";
@@ -21,19 +22,41 @@ export default function SettingsSheet({
   onClose: () => void;
   onReset: () => void;
 }) {
-  const info = budgetInfo(profile);
+  const { t, lang, setLang } = useI18n();
+  const info = budgetInfo(profile, lang);
 
   return (
-    <Modal onClose={onClose} title="Налаштування плану">
+    <Modal onClose={onClose} title={t("Налаштування плану")}>
       <div className="space-y-5">
         <Card className="p-5">
           <div className="mb-3 flex items-center gap-2">
-            <Wallet size={17} className="text-accent" />
-            <SectionTitle>Бюджет на тиждень</SectionTitle>
+            <Languages size={17} className="text-accent" />
+            <SectionTitle hint={t("Мова інтерфейсу")}>{t("Мова")}</SectionTitle>
           </div>
-          <p className="text-center text-[34px] font-extrabold leading-none">{profile.budget.toLocaleString("uk-UA")} ₴</p>
+          <div className="flex gap-2">
+            {LANGS.map((item) => (
+              <button
+                key={item.id}
+                onClick={() => setLang(item.id)}
+                className={`pressed min-h-[44px] flex-1 rounded-pill px-2 text-xs font-bold ${
+                  lang === item.id ? "bg-accent text-white" : "bg-canvas text-ink"
+                }`}
+                aria-pressed={lang === item.id}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </Card>
+
+        <Card className="p-5">
+          <div className="mb-3 flex items-center gap-2">
+            <Wallet size={17} className="text-accent" />
+            <SectionTitle>{t("Бюджет на тиждень")}</SectionTitle>
+          </div>
+          <p className="text-center text-[34px] font-extrabold leading-none">{formatNumber(profile.budget, lang)} ₴</p>
           <p className="mt-2 text-center text-xs text-muted">
-            ≈ {Math.round(profile.budget / Math.max(plan.peopleFactor, 0.5)).toLocaleString("uk-UA")} ₴ на людину
+            {t("≈ {n} ₴ на людину", { n: formatNumber(Math.round(profile.budget / Math.max(plan.peopleFactor, 0.5)), lang) })}
           </p>
           <input
             type="range"
@@ -44,11 +67,11 @@ export default function SettingsSheet({
             onChange={(event) => onChange({ ...profile, budget: Number(event.target.value) })}
             className="range-accent mt-5"
             style={{ "--fill": `${((profile.budget - 1000) / 14000) * 100}%` } as React.CSSProperties}
-            aria-label="Бюджет на тиждень"
+            aria-label={t("Бюджет на тиждень")}
           />
           <div className="mt-2 flex justify-between text-[10px] font-semibold text-muted">
-            <span>1 000 ₴</span>
-            <span>15 000 ₴</span>
+            <span>{formatMoney(1000, lang)}</span>
+            <span>{formatMoney(15000, lang)}</span>
           </div>
           <div className="mt-4 rounded-card bg-accent-soft px-3 py-2.5 text-xs font-bold text-accent-deep">
             {info.label}: {info.hint}
@@ -58,19 +81,19 @@ export default function SettingsSheet({
         <Card className="p-5">
           <div className="mb-3 flex items-center gap-2">
             <Users size={17} className="text-accent" />
-            <SectionTitle>Склад сім’ї</SectionTitle>
+            <SectionTitle>{t("Склад сім’ї")}</SectionTitle>
           </div>
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-bold">Дорослі</p>
-              <p className="text-[11px] text-muted">Повна порція</p>
+              <p className="text-sm font-bold">{t("Дорослі")}</p>
+              <p className="text-[11px] text-muted">{t("Повна порція")}</p>
             </div>
             <Counter value={profile.adults} onChange={(adults) => onChange({ ...profile, adults })} />
           </div>
           <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#F2F3F5] pt-4">
             <div>
-              <p className="text-sm font-bold">Діти</p>
-              <p className="text-[11px] text-muted">Менші порції за віком</p>
+              <p className="text-sm font-bold">{t("Діти")}</p>
+              <p className="text-[11px] text-muted">{t("Менші порції за віком")}</p>
             </div>
             <Toggle
               value={profile.children.length > 0}
@@ -85,7 +108,7 @@ export default function SettingsSheet({
           {profile.children.map((child, index) => (
             <div key={child.id} className="mt-3 flex items-center gap-2 rounded-card bg-canvas p-3">
               <span className="text-lg">🧒</span>
-              <span className="flex-1 text-xs font-bold">Дитина {index + 1}</span>
+              <span className="flex-1 text-xs font-bold">{t("Дитина {n}", { n: index + 1 })}</span>
               <select
                 value={child.age}
                 onChange={(event) =>
@@ -100,7 +123,7 @@ export default function SettingsSheet({
               >
                 {Array.from({ length: 18 }).map((_, age) => (
                   <option key={age + 1} value={age + 1}>
-                    {age + 1} р.
+                    {t("{n} р.", { n: age + 1 })}
                   </option>
                 ))}
               </select>
@@ -118,13 +141,13 @@ export default function SettingsSheet({
                 })
               }
             >
-              + Додати дитину
+              {t("+ Додати дитину")}
             </Button>
           )}
         </Card>
 
         <Card className="p-5">
-          <SectionTitle hint="Перерахунок цін відбудеться одразу">Головний магазин</SectionTitle>
+          <SectionTitle hint={t("Перерахунок цін відбудеться одразу")}>{t("Головний магазин")}</SectionTitle>
           <div className="flex flex-wrap gap-2">
             {STORES.map((store) => {
               const active = profile.stores[0] === store.id;
@@ -136,7 +159,7 @@ export default function SettingsSheet({
                     active ? "bg-accent text-white" : "bg-canvas text-ink"
                   }`}
                 >
-                  {store.emoji} {store.short}
+                  {store.emoji} {storeShort(store.id, lang)}
                 </button>
               );
             })}
@@ -145,16 +168,16 @@ export default function SettingsSheet({
 
         <InfoPlate tone="mint">
           <span className="inline-flex items-center gap-1.5">
-            <RefreshCw size={14} /> Перераховано автоматично: кошик {money(plan.totalCost)}, {plan.itemCount} позицій.
+            <RefreshCw size={14} /> {t("Перераховано автоматично: кошик {money}, {n} позицій.", { money: money(plan.totalCost, lang), n: plan.itemCount })}
           </span>
         </InfoPlate>
 
         <Button full variant="ghost" onClick={onOpenCatalog}>
-          📖 Переглянути всі {RECIPES.length} рецептів
+          📖 {t("Переглянути всі {n} рецептів", { n: RECIPES.length })}
         </Button>
 
         <Button full onClick={onClose}>
-          Зберегти й закрити
+          {t("Зберегти й закрити")}
         </Button>
         <Button
           full
@@ -162,13 +185,13 @@ export default function SettingsSheet({
           className="min-h-[44px] border-[#FFD8C1] text-accent-deep"
           onClick={onReset}
         >
-          <RefreshCw size={16} /> Перезапустити всі етапи
+          <RefreshCw size={16} /> {t("Перезапустити всі етапи")}
         </Button>
         <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-muted">
-          <SlidersHorizontal size={13} /> Зміни зберігаються в цьому пристрої
+          <SlidersHorizontal size={13} /> {t("Зміни зберігаються в цьому пристрої")}
         </p>
         <p className="text-center text-[11px] text-muted">
-          Каталог: {RECIPES.length} страв • {CATALOG_SOURCE}
+          {t("Каталог: {n} страв • джерело: {source}", { n: RECIPES.length, source: CATALOG_SOURCE })}
         </p>
       </div>
     </Modal>

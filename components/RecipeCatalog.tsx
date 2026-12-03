@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import { Clock3, Flame, Globe2, Search, X } from "lucide-react";
 import { RECIPES, PRODUCT_MAP } from "@/lib/data";
-import type { Profile, Recipe } from "@/lib/types";
+import { countryName, localeOf, localizedRecipeText, productName, useI18n } from "@/lib/i18n";
+import type { Lang, Profile, Recipe } from "@/lib/types";
 import RecipeDetail from "./RecipeDetail";
 import RecipeImage from "./RecipeImage";
 import { Button, Card, Container, ScreenShell, TopBar } from "./ui";
@@ -24,7 +25,7 @@ const FILTERS: { id: Filter; label: string }[] = [
 
 const PAGE = 48;
 
-function matches(recipe: Recipe, filter: Filter, query: string): boolean {
+function matches(recipe: Recipe, filter: Filter, query: string, lang: Lang): boolean {
   if (filter !== "all") {
     if (filter === "breakfast" || filter === "lunch" || filter === "dinner") {
       if (recipe.meal !== filter) return false;
@@ -33,15 +34,17 @@ function matches(recipe: Recipe, filter: Filter, query: string): boolean {
     }
   }
   if (!query) return true;
-  const needle = query.toLocaleLowerCase("uk-UA");
-  if (recipe.name.toLocaleLowerCase("uk-UA").includes(needle)) return true;
-  if (recipe.country?.toLocaleLowerCase("uk-UA").includes(needle)) return true;
-  if (recipe.description.toLocaleLowerCase("uk-UA").includes(needle)) return true;
+  const needle = query.toLocaleLowerCase(localeOf(lang));
+  const text = localizedRecipeText(recipe, lang);
+  const country = countryName(recipe, lang) ?? "";
+  if (text.name.toLocaleLowerCase(localeOf(lang)).includes(needle)) return true;
+  if (country.toLocaleLowerCase(localeOf(lang)).includes(needle)) return true;
+  if (text.description.toLocaleLowerCase(localeOf(lang)).includes(needle)) return true;
   return recipe.ingredients.some((ing) => {
     const product = PRODUCT_MAP[ing.productId];
     return (
       ing.productId.includes(needle) ||
-      (product ? product.name.toLocaleLowerCase("uk-UA").includes(needle) : false)
+      (product ? productName(product, lang).toLocaleLowerCase(localeOf(lang)).includes(needle) : false)
     );
   });
 }
@@ -53,6 +56,7 @@ export default function RecipeCatalog({
   profile: Profile;
   onClose: () => void;
 }) {
+  const { t, lang } = useI18n();
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [visible, setVisible] = useState(PAGE);
@@ -70,10 +74,12 @@ export default function RecipeCatalog({
 
   const filtered = useMemo(
     () =>
-      RECIPES.filter((recipe) => matches(recipe, filter, query.trim())).sort(
-        (a, b) => (a.image ? 0 : 1) - (b.image ? 0 : 1) || a.name.localeCompare(b.name, "uk"),
+      RECIPES.filter((recipe) => matches(recipe, filter, query.trim(), lang)).sort(
+        (a, b) =>
+          (a.image ? 0 : 1) - (b.image ? 0 : 1) ||
+          localizedRecipeText(a, lang).name.localeCompare(localizedRecipeText(b, lang).name, localeOf(lang)),
       ),
-    [filter, query],
+    [filter, query, lang],
   );
 
   const shown = filtered.slice(0, visible);
@@ -84,7 +90,7 @@ export default function RecipeCatalog({
     return (
       <ScreenShell>
         <Container className="pt-5">
-          <TopBar title="Рецепт" onBack={() => setOpenId(null)} />
+          <TopBar title={t("Рецепт")} onBack={() => setOpenId(null)} />
           <RecipeDetail recipe={open} portions={1} storeId={storeId} />
         </Container>
       </ScreenShell>
@@ -95,8 +101,8 @@ export default function RecipeCatalog({
     <ScreenShell>
       <Container className="pt-5">
         <TopBar
-          title="Усі рецепти"
-          subtitle={`${RECIPES.length} страв • ${photoCount} з фото • світова кухня`}
+          title={t("Усі рецепти")}
+          subtitle={t("{n} страв • {n} з фото • світова кухня", { n: RECIPES.length, m: photoCount })}
           onBack={onClose}
         />
 
@@ -108,7 +114,7 @@ export default function RecipeCatalog({
               setQuery(event.target.value);
               setVisible(PAGE);
             }}
-            placeholder="Пошук страви, країни чи продукту"
+            placeholder={t("Пошук страви, країни чи продукту")}
             className="h-12 w-full rounded-card border border-transparent bg-white pl-10 pr-10 text-sm font-semibold text-ink shadow-card outline-none placeholder:font-medium placeholder:text-muted focus:border-accent"
           />
           {query && (
@@ -118,7 +124,7 @@ export default function RecipeCatalog({
                 setVisible(PAGE);
               }}
               className="pressed absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-canvas text-muted"
-              aria-label="Очистити пошук"
+              aria-label={t("Очистити пошук")}
             >
               <X size={15} />
             </button>
@@ -140,7 +146,7 @@ export default function RecipeCatalog({
                 }`}
                 aria-pressed={active}
               >
-                {item.label}
+                {t(item.label)}
                 <span className={`ml-1.5 text-[10px] ${active ? "text-white/75" : "text-muted"}`}>
                   {counts[item.id] ?? 0}
                 </span>
@@ -151,15 +157,17 @@ export default function RecipeCatalog({
 
         <p className="mb-3 text-xs font-semibold text-muted">
           {filtered.length === 0
-            ? "Нічого не знайдено"
-            : `Знайдено ${filtered.length} ${filtered.length === 1 ? "страву" : filtered.length < 5 ? "страви" : "страв"}`}
+            ? t("Нічого не знайдено")
+            : lang === "uk"
+              ? `Знайдено ${filtered.length} ${filtered.length === 1 ? "страву" : filtered.length < 5 ? "страви" : "страв"}`
+              : t("Знайдено {n} страв", { n: filtered.length })}
         </p>
 
         {filtered.length === 0 && (
           <Card className="p-6 text-center">
             <p className="text-2xl">🔍</p>
-            <p className="mt-2 text-sm font-bold">Спробуйте інший запит</p>
-            <p className="mt-1 text-xs text-muted">Наприклад: борщ, курка, сир, Італія, суп</p>
+            <p className="mt-2 text-sm font-bold">{t("Спробуйте інший запит")}</p>
+            <p className="mt-1 text-xs text-muted">{t("Наприклад: борщ, курка, сир, Італія, суп")}</p>
           </Card>
         )}
 
@@ -174,28 +182,28 @@ export default function RecipeCatalog({
                 <RecipeImage
                   src={recipe.image}
                   emoji={recipe.emoji}
-                  name={recipe.name}
+                  name={localizedRecipeText(recipe, lang).name}
                   showName={false}
                   className="h-28 w-full"
                 />
                 {recipe.image && (
                   <span className="absolute right-1.5 top-1.5 rounded-pill bg-black/40 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-white">
-                    фото
+                    {t("фото")}
                   </span>
                 )}
               </div>
               <div className="p-2.5">
-                <p className="line-clamp-2 min-h-[34px] text-[12px] font-extrabold leading-tight">{recipe.name}</p>
+                <p className="line-clamp-2 min-h-[34px] text-[12px] font-extrabold leading-tight">{localizedRecipeText(recipe, lang).name}</p>
                 <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-semibold text-muted">
                   <span className="inline-flex items-center gap-0.5">
-                    <Clock3 size={11} /> {recipe.time} хв
+                    <Clock3 size={11} /> {t("{n} хв", { n: recipe.time })}
                   </span>
                   <span className="inline-flex items-center gap-0.5">
                     <Flame size={11} /> {Math.round(recipe.nutrition.kcal)}
                   </span>
                   {recipe.country && (
                     <span className="inline-flex min-w-0 items-center gap-0.5 truncate">
-                      <Globe2 size={11} /> {recipe.country}
+                      <Globe2 size={11} /> {countryName(recipe, lang)}
                     </span>
                   )}
                 </div>
@@ -206,7 +214,7 @@ export default function RecipeCatalog({
 
         {visible < filtered.length && (
           <Button variant="ghost" full className="mt-4" onClick={() => setVisible((value) => value + PAGE)}>
-            Показати ще ({filtered.length - visible})
+            {t("Показати ще ({n})", { n: filtered.length - visible })}
           </Button>
         )}
       </Container>

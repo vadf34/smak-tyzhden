@@ -1,13 +1,12 @@
 import {
-  DAY_LABELS,
-  DAY_SHORT,
-  MEAL_LABELS,
   PLANNER_RECIPES,
   PRODUCT_MAP,
   RECIPE_MAP,
   STORES,
 } from "./data";
+import { dayLabels, dayShort, formatMoney, formatNumber, mealLabels, tr } from "./i18n";
 import type {
+  Lang,
   MealType,
   Plan,
   Unit,
@@ -29,33 +28,31 @@ export function productPrice(product: Product, storeId: string): number {
   return product.price * getStore(storeId).factor;
 }
 
-export function money(value: number): string {
-  return `${Math.round(value).toLocaleString("uk-UA")} ₴`;
+export function money(value: number, lang: Lang = "uk"): string {
+  return formatMoney(value, lang);
 }
 
-function formatNumber(value: number, fractionDigits = 0): string {
-  return value.toLocaleString("uk-UA", {
-    minimumFractionDigits: fractionDigits,
-    maximumFractionDigits: fractionDigits,
-  });
+function formatNumberLocale(value: number, lang: Lang, fractionDigits = 0): string {
+  return formatNumber(value, lang, fractionDigits);
 }
 
-export function priceLabel(value: number): string {
+export function priceLabel(value: number, lang: Lang = "uk"): string {
   const rounded = Math.round(value * 100) / 100;
   const oneDecimal = Math.round(rounded * 10) / 10;
   const digits =
     value < 10
       ? Math.abs(rounded - Math.round(rounded)) > 0.001 ? 2 : 0
       : Math.abs(oneDecimal - Math.round(oneDecimal)) > 0.001 ? 1 : 0;
-  return `${formatNumber(digits === 1 ? oneDecimal : rounded, digits)} ₴`;
+  return `${formatNumberLocale(digits === 1 ? oneDecimal : rounded, lang, digits)} ₴`;
 }
 
-export function unitLabel(unit: Unit): string {
-  return unit === "kg" ? "кг" : unit === "l" ? "л" : "шт.";
+export function unitLabel(unit: Unit, lang: Lang = "uk"): string {
+  if (unit === "pcs") return tr(lang, "шт.");
+  return unit === "kg" ? tr(lang, "кг") : tr(lang, "л");
 }
 
-export function unitPriceLabel(product: Product, storeId: string): string {
-  return `${priceLabel(productPrice(product, storeId))}/${unitLabel(product.unit)}`;
+export function unitPriceLabel(product: Product, storeId: string, lang: Lang = "uk"): string {
+  return `${priceLabel(productPrice(product, storeId), lang)}/${unitLabel(product.unit, lang)}`;
 }
 
 export function bestPrice(product: Product): { store: (typeof STORES)[number]; price: number } {
@@ -65,18 +62,18 @@ export function bestPrice(product: Product): { store: (typeof STORES)[number]; p
 }
 
 /** Кількість, яку справді кладуть у кошик: г/мл для kg/l, цілі штуки для pcs. */
-export function amountLabel(amount: number, unit: Unit): string {
+export function amountLabel(amount: number, unit: Unit, lang: Lang = "uk"): string {
   const safe = Math.max(0, amount);
   if (unit === "pcs") {
-    return `${formatNumber(Math.ceil(safe))} шт.`;
+    return `${formatNumberLocale(Math.ceil(safe), lang)} ${tr(lang, "шт.")}`;
   }
   if (safe < 1000) {
     const value = Math.max(1, Math.round(safe));
-    return `${formatNumber(value)} ${unit === "l" ? "мл" : "г"}`;
+    return `${formatNumberLocale(value, lang)} ${unit === "l" ? tr(lang, "мл") : tr(lang, "г")}`;
   }
   const whole = safe / 1000;
   const digits = Math.abs(whole % 1) < 0.001 ? 0 : 1;
-  return `${formatNumber(whole, digits)} ${unitLabel(unit)}`;
+  return `${formatNumberLocale(whole, lang, digits)} ${unitLabel(unit, lang)}`;
 }
 
 /** Округлення для покупки: штуки вгору, вага/об’єм — до 10 г/мл. */
@@ -124,15 +121,15 @@ export function calorieTarget(profile: Profile): number {
   return profile.adults * 2000 + profile.children.reduce((sum, child) => sum + childCalories(child.age), 0);
 }
 
-export function budgetInfo(profile: Profile): { id: "base" | "optimal" | "reserve"; label: string; hint: string } {
+export function budgetInfo(profile: Profile, lang: Lang = "uk"): { id: "base" | "optimal" | "reserve"; label: string; hint: string } {
   const perPerson = profile.budget / Math.max(peopleFactor(profile), 0.5);
   if (perPerson < 900) {
-    return { id: "base", label: "Базовий", hint: "Прості ситні страви: крупи, овочі, курка, яйця" };
+    return { id: "base", label: tr(lang, "Базовий"), hint: tr(lang, "Прості ситні страви: крупи, овочі, курка, яйця") };
   }
   if (perPerson < 1400) {
-    return { id: "optimal", label: "Оптимальний", hint: "Різноманітне меню з рибою, сиром і свіжими овочами" };
+    return { id: "optimal", label: tr(lang, "Оптимальний"), hint: tr(lang, "Різноманітне меню з рибою, сиром і свіжими овочами") };
   }
-  return { id: "reserve", label: "Із запасом", hint: "Червона риба, свіжа зелень, будь-які овочі" };
+  return { id: "reserve", label: tr(lang, "Із запасом"), hint: tr(lang, "Червона риба, свіжа зелень, будь-які овочі") };
 }
 
 export function recipeContains(recipe: Recipe): string[] {
@@ -216,7 +213,7 @@ function pickRecipe(
   return pool[(offset + hashString(meal)) % pool.length];
 }
 
-export function buildPlan(profile: Profile, overrides: Record<string, string> = {}): Plan {
+export function buildPlan(profile: Profile, overrides: Record<string, string> = {}, lang: Lang = "uk"): Plan {
   const factor = Math.max(peopleFactor(profile), 0.1);
   const storeId = profile.stores[0] ?? "atb";
   const mode = budgetInfo(profile).id;
@@ -320,7 +317,7 @@ export function buildPlan(profile: Profile, overrides: Record<string, string> = 
       return ca.localeCompare(cb, "uk") || (PRODUCT_MAP[b.productId]?.price ?? 0) - (PRODUCT_MAP[a.productId]?.price ?? 0);
     });
 
-  const days: PlanDay[] = DAY_LABELS.map((label, index) => {
+  const days: PlanDay[] = dayLabels(lang).map((label, index) => {
     const meals: PlannedMeal[] = selected
       .filter((meal) => meal.dayIndex === index)
       .map((meal) => {
@@ -346,7 +343,7 @@ export function buildPlan(profile: Profile, overrides: Record<string, string> = 
     return {
       index,
       label,
-      short: DAY_SHORT[index],
+      short: dayShort(lang)[index],
       meals,
       cost,
       portions,
@@ -368,7 +365,7 @@ export function buildPlan(profile: Profile, overrides: Record<string, string> = 
     avgDailyKcal: weeklyKcal / 7,
     targetDailyKcal: calorieTarget(profile),
     peopleFactor: factor,
-    budgetStatus: budgetInfo(profile).id,
+    budgetStatus: budgetInfo(profile, lang).id,
     itemCount: shopping.length,
   };
 }
@@ -407,6 +404,6 @@ export function findReplacement(
   return sorted[seed % Math.min(sorted.length, 4)];
 }
 
-export function mealTitle(meal: MealType): string {
-  return MEAL_LABELS[meal];
+export function mealTitle(meal: MealType, lang: Lang = "uk"): string {
+  return mealLabels(lang)[meal];
 }

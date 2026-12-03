@@ -346,6 +346,21 @@ function cleanName(value) {
   return name;
 }
 
+// Localized product names come from the same dataset ingredient, so no
+// translation service is needed; only the display formatting is cleaned up.
+function cleanLocalizedName(value) {
+  const name = (value ?? "").replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim();
+  if (!name) return "";
+  if (name.length > 48) return `${name.slice(0, 45).trimEnd()}…`;
+  return name;
+}
+
+function shortSummary(value) {
+  const summary = (value ?? "").replace(/\s+/g, " ").trim();
+  if (summary.length <= 190) return summary;
+  return `${summary.slice(0, 187).trimEnd()}…`;
+}
+
 const NAME_OVERRIDES = {
   lime: "Лайм",
   lemonzest: "Цедра лимона",
@@ -538,10 +553,24 @@ for (const raw of stats.values()) {
   const productId = `u-${key.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
   const name = NAME_OVERRIDES[key] ?? cleanName(ukName(trEn(raw.name.en) || tr(raw.name.ru) || raw.name.en));
   const displayName = name.charAt(0).toLocaleUpperCase("uk-UA") + name.slice(1);
+  const enName = cleanLocalizedName(raw.name.en);
+  const ruName = cleanLocalizedName(raw.name.ru);
+  const nameI18n = {
+    ...(enName ? { en: enName } : {}),
+    ...(ruName ? { ru: ruName } : {}),
+  };
   const existingByName = [...products.values()].find(
     (product) => product.name.toLocaleLowerCase("uk-UA") === displayName.toLocaleLowerCase("uk-UA"),
   );
   if (existingByName) {
+    if (enName || ruName) {
+      existingByName.nameI18n = {
+        en: (existingByName.nameI18n?.en ?? enName) || undefined,
+        ru: (existingByName.nameI18n?.ru ?? ruName) || undefined,
+      };
+      if (!existingByName.nameI18n.en) delete existingByName.nameI18n.en;
+      if (!existingByName.nameI18n.ru) delete existingByName.nameI18n.ru;
+    }
     ingredientToProduct.set(raw.id, {
       productId: existingByName.id,
       target: existingByName,
@@ -553,6 +582,7 @@ for (const raw of stats.values()) {
     const product = {
       id: productId,
       name: displayName,
+      ...(Object.keys(nameI18n).length > 0 ? { nameI18n } : {}),
       emoji: rule.emoji,
       category: rule.category,
       unit,
@@ -764,14 +794,24 @@ for (const recipe of data.recipes) {
   }, 0);
 
   const summary = trEn(recipe.summary.en) || tr(recipe.summary.ru);
-  const description = summary.replace(/\s+/g, " ").length > 190
-    ? `${summary.replace(/\s+/g, " ").slice(0, 187).trimEnd()}…`
-    : summary.replace(/\s+/g, " ");
+  const description = shortSummary(summary);
   const time = Math.max(5, (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0));
+  const stepsRu = recipe.steps.map((step) => (step.text.ru ?? "").trim()).filter((step) => step.length > 1);
+  const stepsEn = recipe.steps.map((step) => (step.text.en ?? "").trim()).filter((step) => step.length > 1);
+  const i18n = {
+    ...(recipe.name.en && recipe.summary.en && stepsEn.length > 0
+      ? { en: { name: recipe.name.en, description: shortSummary(recipe.summary.en), steps: stepsEn.slice(0, 10) } }
+      : {}),
+    ...(recipe.name.ru && recipe.summary.ru && stepsRu.length > 0
+      ? { ru: { name: recipe.name.ru, description: shortSummary(recipe.summary.ru), steps: stepsRu.slice(0, 10) } }
+      : {}),
+  };
+  const countryCode = COUNTRY_BY_SLUG[recipe.slug] ?? recipe.country;
 
   recipes.push({
     id: `u-${recipe.slug}`,
     name,
+    ...(Object.keys(i18n).length > 0 ? { i18n } : {}),
     meal,
     time,
     emoji: EMOJI_BY_CATEGORY[recipe.category] ?? "🍽️",
@@ -787,7 +827,8 @@ for (const recipe of data.recipes) {
     ingredients,
     steps: steps.slice(0, 10),
     category: CATEGORY_LABEL[recipe.category] ?? "main",
-    country: COUNTRY_NAMES[COUNTRY_BY_SLUG[recipe.slug] ?? recipe.country] ?? recipe.country,
+    country: COUNTRY_NAMES[countryCode] ?? recipe.country,
+    countryCode,
     plannable,
     servings: recipe.baseServings,
     difficulty: recipe.difficulty,
@@ -819,8 +860,8 @@ lines.push(`// Ingredient names, prices and Ukrainian text are local adaptations
 lines.push(`import type { Product, Recipe } from "./types";`);
 lines.push("");
 lines.push(`export const CATALOG_PRODUCTS: Product[] = ${JSON.stringify(
-  productList.map(({ id, name, emoji, category, unit, price, pantry }) => ({
-    id, name, emoji, category, unit, price, ...(pantry ? { pantry: true } : {}),
+  productList.map(({ id, name, nameI18n, emoji, category, unit, price, pantry }) => ({
+    id, name, ...(nameI18n ? { nameI18n } : {}), emoji, category, unit, price, ...(pantry ? { pantry: true } : {}),
   })),
   null, 0,
 )};`);
@@ -829,7 +870,7 @@ lines.push(`export const CATALOG_RECIPES: Recipe[] = ${JSON.stringify(
   recipes.map(({ pricePerServing, ...rest }) => rest), null, 0,
 )};`);
 lines.push("");
-lines.push(`export const CATALOG_SOURCE = "Рецепти: UniTools — theunitools.com (CC BY-SA 4.0), адаптовано українською";`);
+lines.push(`export const CATALOG_SOURCE = "UniTools — theunitools.com (CC BY-SA 4.0)";`);
 lines.push("");
 fs.writeFileSync(path.join(root, "lib/catalog.ts"), lines.join("\n"));
 console.log(`recipes ${recipes.length} (plannable ${recipes.filter((r) => r.plannable).length}), products ${productList.length}`);

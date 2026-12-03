@@ -2,6 +2,7 @@
 
 import { Check, CircleCheck, ShoppingBasket, Store, TrendingDown } from "lucide-react";
 import { PRODUCT_MAP, SHOPPING_CATEGORIES, STORES } from "@/lib/data";
+import { productName, shoppingCategoryLabel, storeName, storeShort, useI18n } from "@/lib/i18n";
 import { amountLabel, bestPrice, getStore, money, unitPriceLabel } from "@/lib/planner";
 import type { Plan, Profile } from "@/lib/types";
 import { Button, Card, Container, ScreenShell, TopBar } from "./ui";
@@ -21,6 +22,7 @@ export default function ShoppingScreen({
   onStoreChange: (storeId: string) => void;
   onBack: () => void;
 }) {
+  const { t, lang } = useI18n();
   const checkedSet = new Set(checked);
   const checkedItems = plan.shopping.filter((item) => checkedSet.has(item.productId));
   const checkedCost = checkedItems.reduce((sum, item) => sum + item.cost, 0);
@@ -33,15 +35,15 @@ export default function ShoppingScreen({
     <ScreenShell>
       <Container className="pt-5">
         <TopBar
-          title="Список покупок"
-          subtitle={`${store.name} • ціни орієнтовні`}
+          title={t("Список покупок")}
+          subtitle={t("{store} • ціни орієнтовні", { store: storeName(store.id, lang) })}
           onBack={onBack}
         />
 
         <Card className="mb-4 p-4">
           <div className="mb-2 flex items-center gap-2">
             <Store size={15} className="text-accent" />
-            <p className="text-xs font-bold uppercase tracking-wide text-muted">Мережа для цін</p>
+            <p className="text-xs font-bold uppercase tracking-wide text-muted">{t("Мережа для цін")}</p>
           </div>
           <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
             {STORES.map((item) => {
@@ -55,7 +57,7 @@ export default function ShoppingScreen({
                   }`}
                   aria-pressed={active}
                 >
-                  {item.emoji} {item.short}
+                  {item.emoji} {storeShort(item.id, lang)}
                 </button>
               );
             })}
@@ -65,9 +67,9 @@ export default function ShoppingScreen({
         <Card className="mb-5 p-5">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wide text-muted">Зібрано</p>
+              <p className="text-xs font-bold uppercase tracking-wide text-muted">{t("Зібрано")}</p>
               <p className="mt-1 text-[26px] font-extrabold leading-none">
-                {checkedItems.length} <span className="text-base font-bold text-muted">із {plan.itemCount}</span>
+                {checkedItems.length} <span className="text-base font-bold text-muted">{t("із {n}", { n: plan.itemCount })}</span>
               </p>
             </div>
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-mint text-[#2F7A55]">
@@ -77,10 +79,10 @@ export default function ShoppingScreen({
           <div className="mt-4 h-2.5 overflow-hidden rounded-pill bg-[#EEF0F3]">
             <div className="h-full rounded-pill bg-[#57B383] transition-all" style={{ width: `${progress}%` }} />
           </div>
-          <p className="mt-3 text-xs font-semibold text-muted">Відмічай, що вже є вдома</p>
+          <p className="mt-3 text-xs font-semibold text-muted">{t("Відмічай, що вже є вдома")}</p>
           <div className="mt-3 flex items-center justify-between rounded-card bg-canvas px-4 py-3">
-            <span className="text-xs font-bold text-muted">Залишилось купити</span>
-            <span className="text-lg font-extrabold text-ink">{money(remaining)}</span>
+            <span className="text-xs font-bold text-muted">{t("Залишилось купити")}</span>
+            <span className="text-lg font-extrabold text-ink">{money(remaining, lang)}</span>
           </div>
         </Card>
 
@@ -91,8 +93,8 @@ export default function ShoppingScreen({
             return (
               <section key={category}>
                 <div className="mb-2 flex items-center justify-between px-1">
-                  <h2 className="text-sm font-extrabold">{category}</h2>
-                  <span className="text-[11px] font-bold text-muted">{items.length} поз.</span>
+                  <h2 className="text-sm font-extrabold">{shoppingCategoryLabel(category, lang)}</h2>
+                  <span className="text-[11px] font-bold text-muted">{t("{n} поз.", { n: items.length })}</span>
                 </div>
                 <Card className="overflow-hidden">
                   {items.map((item, index) => {
@@ -119,10 +121,10 @@ export default function ShoppingScreen({
                         <span className="text-xl">{product.emoji}</span>
                         <span className="min-w-0 flex-1">
                           <span className={`block truncate text-[13px] font-bold ${isChecked ? "text-muted line-through" : "text-ink"}`}>
-                            {product.name}
+                            {productName(product, lang)}
                           </span>
                           <span className="mt-0.5 block text-[11px] text-muted">
-                            {amountLabel(item.amount, product.unit)} • {unitPriceLabel(product, storeId)} • {store.name}
+                            {amountLabel(item.amount, product.unit, lang)} • {unitPriceLabel(product, storeId, lang)} • {storeName(store.id, lang)}
                           </span>
                           <span
                             className={`mt-1 inline-flex items-center gap-1 text-[10px] font-bold ${
@@ -131,17 +133,17 @@ export default function ShoppingScreen({
                           >
                             {bestHere ? (
                               <>
-                                <Store size={11} /> Найкраща ціна серед мереж
+                                <Store size={11} /> {t("Найкраща ціна серед мереж")}
                               </>
                             ) : (
                               <>
-                                <TrendingDown size={11} /> Дешевше в {best.store.name}: {unitPriceLabel(product, best.store.id)}
+                                <TrendingDown size={11} /> {t("Дешевше в {store}: {price}", { store: storeName(best.store.id, lang), price: unitPriceLabel(product, best.store.id, lang) })}
                               </>
                             )}
                           </span>
                         </span>
                         <span className={`text-right text-[13px] font-extrabold ${isChecked ? "text-muted line-through" : "text-ink"}`}>
-                          {money(item.cost)}
+                          {money(item.cost, lang)}
                         </span>
                       </button>
                     );
@@ -154,10 +156,10 @@ export default function ShoppingScreen({
 
         <div className="mt-6">
           <Button full onClick={onBack}>
-            <CircleCheck size={18} /> Готово, до плану
+            <CircleCheck size={18} /> {t("Готово, до плану")}
           </Button>
           <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[11px] text-muted">
-            <Store size={13} /> Ціни середні для обраної мережі, можуть відрізнятися в магазині
+            <Store size={13} /> {t("Ціни середні для обраної мережі, можуть відрізнятися в магазині")}
           </p>
         </div>
       </Container>

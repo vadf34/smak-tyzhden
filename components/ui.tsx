@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useI18n } from "@/lib/i18n";
 import type { ReactNode } from "react";
 
 export function ScreenShell({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -18,8 +19,9 @@ export function Container({ children, className = "" }: { children: ReactNode; c
 }
 
 export function ProgressBar({ step, total = 7 }: { step: number; total?: number }) {
+  const { t } = useI18n();
   return (
-    <div className="flex items-center gap-1.5" aria-label={`Крок ${step} з ${total}`}>
+    <div className="flex items-center gap-1.5" aria-label={t("Крок {step} з {total}", { step, total })}>
       {Array.from({ length: total }).map((_, index) => (
         <div
           key={index}
@@ -43,6 +45,7 @@ export function TopBar({
   onBack?: () => void;
   right?: ReactNode;
 }) {
+  const { t } = useI18n();
   return (
     <div className="flex items-start justify-between gap-3 pb-4">
       <div className="min-w-0">
@@ -50,9 +53,9 @@ export function TopBar({
           <button
             onClick={onBack}
             className="pressed -ml-2 mb-2 inline-flex min-h-[44px] items-center gap-1 rounded-pill px-2 text-sm font-semibold text-muted"
-            aria-label="Назад"
+            aria-label={t("Назад")}
           >
-            <span aria-hidden>←</span> Назад
+            <span aria-hidden>←</span> {t("Назад")}
           </button>
         )}
         <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-ink">{title}</h1>
@@ -163,13 +166,14 @@ export function Counter({
   min?: number;
   max?: number;
 }) {
+  const { t } = useI18n();
   return (
     <div className="inline-flex items-center gap-4 rounded-pill bg-white p-1.5 shadow-card">
       <button
         onClick={() => onChange(Math.max(min, value - 1))}
         disabled={value <= min}
         className="pressed flex h-11 w-11 items-center justify-center rounded-full bg-canvas text-xl font-bold text-ink disabled:opacity-30"
-        aria-label="Зменшити"
+        aria-label={t("Зменшити")}
       >
         −
       </button>
@@ -178,7 +182,7 @@ export function Counter({
         onClick={() => onChange(Math.min(max, value + 1))}
         disabled={value >= max}
         className="pressed flex h-11 w-11 items-center justify-center rounded-full bg-accent text-xl font-bold text-white disabled:opacity-30"
-        aria-label="Збільшити"
+        aria-label={t("Збільшити")}
       >
         +
       </button>
@@ -233,6 +237,7 @@ export function Ring({
   label: string;
   sublabel: string;
 }) {
+  const { t, lang } = useI18n();
   const percent = target > 0 ? Math.min((value / target) * 100, 100) : 0;
   const radius = 48;
   const circumference = 2 * Math.PI * radius;
@@ -256,13 +261,13 @@ export function Ring({
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-[22px] font-extrabold leading-none text-ink">{label}</span>
-          <span className="mt-1 text-[10px] font-medium text-muted">kcal/день</span>
+          <span className="mt-1 text-[10px] font-medium text-muted">{t("kcal/день")}</span>
         </div>
       </div>
       <div>
-        <p className="text-sm font-bold text-ink">Калорійність</p>
+        <p className="text-sm font-bold text-ink">{t("Калорійність")}</p>
         <p className="mt-1 text-xs leading-snug text-muted">{sublabel}</p>
-        <p className="mt-2 text-xs font-semibold text-accent-deep">Норма: {Math.round(target).toLocaleString("uk-UA")} ккал</p>
+        <p className="mt-2 text-xs font-semibold text-accent-deep">{t("Норма: {n} ккал", { n: Math.round(target).toLocaleString(lang === "uk" ? "uk-UA" : lang === "ru" ? "ru-RU" : "en-US") })}</p>
       </div>
     </div>
   );
@@ -300,13 +305,15 @@ export function Modal({
     };
   }, [onClose]);
 
+  const { t } = useI18n();
+
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true">
-      <button className="overlay absolute inset-0" onClick={onClose} aria-label="Закрити" />
+      <button className="overlay absolute inset-0" onClick={onClose} aria-label={t("Закрити")} />
       <div className="relative mx-auto flex max-h-[92vh] w-full max-w-[520px] flex-col overflow-hidden rounded-t-[26px] bg-white shadow-2xl animate-fade-up sm:rounded-[26px]">
         <div className="flex items-center justify-between border-b border-[#F0F1F4] px-5 py-4">
           <h2 className="text-lg font-extrabold">{title}</h2>
-          <button onClick={onClose} className="pressed flex h-11 w-11 items-center justify-center rounded-full bg-canvas text-lg" aria-label="Закрити">
+          <button onClick={onClose} className="pressed flex h-11 w-11 items-center justify-center rounded-full bg-canvas text-lg" aria-label={t("Закрити")}>
             ×
           </button>
         </div>

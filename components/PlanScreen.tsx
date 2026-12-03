@@ -3,12 +3,13 @@
 import { BookOpen, CalendarDays, ChevronRight, RotateCcw, ShoppingBasket, SlidersHorizontal, Sparkles, Users } from "lucide-react";
 import { MEAL_EMOJI, RECIPE_MAP, getStoreNameSafe } from "@/lib/viewHelpers";
 import { RECIPES } from "@/lib/data";
+import { formatNumber, localizedRecipeText, useI18n } from "@/lib/i18n";
 import { budgetInfo, money, peopleFactor } from "@/lib/planner";
-import type { Plan, Profile } from "@/lib/types";
+import type { Lang, Plan, Profile } from "@/lib/types";
 import { Button, Card, Container, Ring, ScreenShell, TopBar } from "./ui";
 
-function factorLabel(value: number): string {
-  return Number.isInteger(value) ? String(value) : value.toFixed(1).replace(".", ",");
+function factorLabel(value: number, lang: Lang): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(1).replace(".", lang === "en" ? "." : ",");
 }
 
 export default function PlanScreen({
@@ -28,8 +29,9 @@ export default function PlanScreen({
   onSelectDay: (index: number) => void;
   onReset: () => void;
 }) {
-  const store = getStoreNameSafe(profile.stores[0]);
-  const status = budgetInfo(profile);
+  const { t, lang } = useI18n();
+  const store = getStoreNameSafe(profile.stores[0], lang);
+  const status = budgetInfo(profile, lang);
   const left = profile.budget - plan.totalCost;
   const progress = Math.min((plan.totalCost / profile.budget) * 100, 100);
 
@@ -37,22 +39,22 @@ export default function PlanScreen({
     <ScreenShell>
       <Container className="pt-5">
         <TopBar
-          title="Твій план харчування"
-          subtitle={`Тиждень • ${store} • ${factorLabel(peopleFactor(profile))} ос.`}
+          title={t("Твій план харчування")}
+          subtitle={t("Тиждень • {store} • {n} ос.", { store, n: factorLabel(peopleFactor(profile), lang) })}
           right={
             <div className="flex items-center gap-2">
               <button
                 onClick={onReset}
                 className="pressed flex h-12 w-12 items-center justify-center rounded-card bg-white text-muted shadow-card"
-                aria-label="Перезапустити всі етапи"
-                title="Перезапустити всі етапи"
+                aria-label={t("Перезапустити всі етапи")}
+                title={t("Перезапустити всі етапи")}
               >
                 <RotateCcw size={18} />
               </button>
               <button
                 onClick={onOpenSettings}
                 className="pressed flex h-12 w-12 items-center justify-center rounded-card bg-white text-ink shadow-card"
-                aria-label="Налаштування"
+                aria-label={t("Налаштування")}
               >
                 <SlidersHorizontal size={19} />
               </button>
@@ -61,7 +63,7 @@ export default function PlanScreen({
         />
 
         <Button full onClick={onOpenShopping} className="mb-3 py-4 text-base">
-          <ShoppingBasket size={20} /> Відкрити список покупок ({plan.itemCount})
+          <ShoppingBasket size={20} /> {t("Відкрити список покупок ({n})", { n: plan.itemCount })}
         </Button>
 
         <Card onClick={onOpenCatalog} className="mb-4 flex items-center gap-3 p-4">
@@ -69,9 +71,9 @@ export default function PlanScreen({
             <BookOpen size={20} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-extrabold text-ink">Усі рецепти</span>
+            <span className="block text-sm font-extrabold text-ink">{t("Усі рецепти")}</span>
             <span className="mt-0.5 block text-[11px] text-muted">
-              {RECIPES.length} страв з усього світу • фото, кроки, ціни
+              {t("{n} страв з усього світу • фото, кроки, ціни", { n: RECIPES.length })}
             </span>
           </span>
           <ChevronRight size={18} className="shrink-0 text-muted" />
@@ -82,17 +84,17 @@ export default function PlanScreen({
             <Ring
               value={plan.avgDailyKcal}
               target={plan.targetDailyKcal}
-              label={`${(plan.avgDailyKcal / 1000).toFixed(1)}к`}
-              sublabel={`На сім’ю щодня • ${Math.round((plan.avgDailyKcal / plan.targetDailyKcal) * 100)}% від норми`}
+              label={`${formatNumber(plan.avgDailyKcal / 1000, lang, 1)}к`}
+              sublabel={t("На сім’ю щодня • {n}% від норми", { n: Math.round((plan.avgDailyKcal / plan.targetDailyKcal) * 100) })}
             />
           </Card>
 
           <Card className="p-5">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wide text-muted">Вартість плану</p>
-                <p className="mt-1 text-[30px] font-extrabold leading-none text-ink">{money(plan.totalCost)}</p>
-                <p className="mt-2 text-xs text-muted">з бюджету {money(profile.budget)}</p>
+                <p className="text-xs font-bold uppercase tracking-wide text-muted">{t("Вартість плану")}</p>
+                <p className="mt-1 text-[30px] font-extrabold leading-none text-ink">{money(plan.totalCost, lang)}</p>
+                <p className="mt-2 text-xs text-muted">{t("з бюджету {money}", { money: money(profile.budget, lang) })}</p>
               </div>
               <span className="rounded-pill bg-accent-soft px-3 py-1.5 text-[11px] font-extrabold text-accent-deep">
                 {status.label}
@@ -103,17 +105,17 @@ export default function PlanScreen({
             </div>
             <div className="mt-3 flex items-center justify-between text-xs">
               <span className="font-semibold text-muted">
-                ≈ {money(plan.perPersonCost)} / людину
+                {t("≈ {money} / людину", { money: money(plan.perPersonCost, lang) })}
               </span>
               <span className={`font-extrabold ${left >= 0 ? "text-[#2F7A55]" : "text-[#C0444C]"}`}>
-                {left >= 0 ? `Залишається ${money(left)}` : `Перевищення ${money(-left)}`}
+                {left >= 0 ? t("Залишається {money}", { money: money(left, lang) }) : t("Перевищення {money}", { money: money(-left, lang) })}
               </span>
             </div>
           </Card>
         </div>
 
         <div className="mb-3 flex items-center gap-2 text-sm font-extrabold">
-          <CalendarDays size={17} className="text-accent" /> Розклад на тиждень
+          <CalendarDays size={17} className="text-accent" /> {t("Розклад на тиждень")}
         </div>
 
         <div className="no-scrollbar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
@@ -138,33 +140,33 @@ export default function PlanScreen({
                   </span>
                   <div>
                     <p className="text-sm font-extrabold">{day.label}</p>
-                    <p className="mt-0.5 text-[11px] text-muted">{day.meals.length} страв • {factorLabel(day.portions)} порцій</p>
+                    <p className="mt-0.5 text-[11px] text-muted">{t("{n} страв • {n} порцій", { n: day.meals.length, m: factorLabel(day.portions, lang) })}</p>
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm font-extrabold">{money(day.cost)}</p>
-                  <p className="mt-0.5 text-[11px] text-muted">{money(day.avgPortionCost)}/порція</p>
+                  <p className="text-sm font-extrabold">{money(day.cost, lang)}</p>
+                  <p className="mt-0.5 text-[11px] text-muted">{t("{money}/порція", { money: money(day.avgPortionCost, lang) })}</p>
                 </div>
               </div>
 
               <div className="space-y-1.5 border-t border-[#F2F3F5] pt-3">
-                {day.meals.length === 0 && <p className="text-xs text-muted">Немає страв на цей день</p>}
+                {day.meals.length === 0 && <p className="text-xs text-muted">{t("Немає страв на цей день")}</p>}
                 {day.meals.map((meal) => {
                   const recipe = RECIPE_MAP[meal.recipeId];
                   return (
                     <div key={meal.key} className="flex items-center gap-2 text-xs">
                       <span>{MEAL_EMOJI[meal.meal]}</span>
-                      <span className="min-w-0 flex-1 truncate font-semibold text-ink">{recipe?.name}</span>
+                      <span className="min-w-0 flex-1 truncate font-semibold text-ink">{recipe ? localizedRecipeText(recipe, lang).name : null}</span>
                       {meal.scope === "personal" && (
-                        <span className="rounded-pill bg-lilac px-2 py-0.5 text-[9px] font-bold text-[#6654A6]">для вас</span>
+                        <span className="rounded-pill bg-lilac px-2 py-0.5 text-[9px] font-bold text-[#6654A6]">{t("для вас")}</span>
                       )}
-                      <span className="font-bold text-muted">{money(meal.cost)}</span>
+                      <span className="font-bold text-muted">{money(meal.cost, lang)}</span>
                     </div>
                   );
                 })}
               </div>
               <div className="mt-3 flex items-center justify-end gap-1 text-xs font-bold text-accent-deep">
-                Детальніше <ChevronRight size={14} />
+                {t("Детальніше")} <ChevronRight size={14} />
               </div>
             </Card>
           ))}
@@ -173,7 +175,7 @@ export default function PlanScreen({
         <div className="mt-6 flex items-center gap-3 rounded-card bg-mint p-4">
           <Users size={18} className="shrink-0 text-[#2F7A55]" />
           <p className="text-xs font-semibold leading-snug text-[#2F7A55]">
-            Спільні страви готуються один раз на {factorLabel(plan.peopleFactor)} порцій — так ми економимо час і гроші.
+            {t("Спільні страви готуються один раз на {n} порцій — так ми економимо час і гроші.", { n: factorLabel(plan.peopleFactor, lang) })}
           </p>
           <Sparkles size={16} className="ml-auto shrink-0 text-[#2F7A55]" />
         </div>

@@ -1,5 +1,16 @@
 export type MealType = "breakfast" | "lunch" | "dinner";
 export type Unit = "kg" | "l" | "pcs";
+export type Lang = "uk" | "en" | "ru";
+
+/** Localized recipe text; Ukrainian lives in the base fields. */
+export type RecipeText = {
+  name: string;
+  description: string;
+  steps: string[];
+};
+
+export type ProductNameI18n = Partial<Record<Exclude<Lang, "uk">, string>>;
+export type RecipeI18n = Partial<Record<Exclude<Lang, "uk">, RecipeText>>;
 
 export type Store = {
   id: string;
@@ -14,6 +25,7 @@ export type Store = {
 export type Product = {
   id: string;
   name: string;
+  nameI18n?: ProductNameI18n;
   emoji: string;
   category: string;
   unit: Unit;
@@ -32,6 +44,7 @@ export type Nutrition = { kcal: number; protein: number; fat: number; carbs: num
 export type Recipe = {
   id: string;
   name: string;
+  i18n?: RecipeI18n;
   meal: MealType;
   time: number;
   emoji: string;
@@ -47,6 +60,7 @@ export type Recipe = {
   contains?: string[]; // product ids for stop-product checks
   category?: string; // breakfast, soup, salad, main, dessert…
   country?: string;
+  countryCode?: string;
   plannable?: boolean;
   servings?: number;
   difficulty?: string;

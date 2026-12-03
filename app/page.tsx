@@ -10,8 +10,9 @@ import RecipeCatalog from "@/components/RecipeCatalog";
 import SettingsSheet from "@/components/SettingsSheet";
 import ShoppingScreen from "@/components/ShoppingScreen";
 import { buildPlan, getStore } from "@/lib/planner";
+import { I18nProvider } from "@/lib/i18n";
 import { DEFAULT_STATE, loadState, saveState, type StoredState } from "@/lib/storage";
-import type { Profile } from "@/lib/types";
+import type { Lang, Profile } from "@/lib/types";
 
 type Screen = "onboarding" | "generating" | "plan" | "shopping" | "catalog";
 
@@ -34,9 +35,13 @@ export default function Home() {
   }, [state, hydrated]);
 
   const plan = useMemo(
-    () => buildPlan(state.profile, state.overrides),
-    [state.profile, state.overrides],
+    () => buildPlan(state.profile, state.overrides, state.lang),
+    [state.profile, state.overrides, state.lang],
   );
+
+  const handleLangChange = useCallback((lang: Lang) => {
+    setState((prev) => ({ ...prev, lang }));
+  }, []);
 
   const handleFinish = useCallback((profile: Profile) => {
     setState((prev) => ({ ...prev, profile, onboarded: true }));
@@ -73,17 +78,15 @@ export default function Home() {
   }, []);
 
   const handleReset = useCallback(() => {
-    try {
-      window.localStorage.removeItem("smak-tyzhden-v1");
-    } catch {}
-    setState(DEFAULT_STATE);
+    setState((prev) => ({ ...DEFAULT_STATE, lang: prev.lang }));
     setScreen("onboarding");
     setActiveDay(null);
     setSettingsOpen(false);
   }, []);
 
+  let content: React.ReactNode;
   if (!hydrated) {
-    return (
+    content = (
       <main className="flex min-h-screen items-center justify-center bg-canvas">
         <div className="flex flex-col items-center gap-3 text-accent">
           <div className="flex h-16 w-16 items-center justify-center rounded-[22px] bg-white shadow-card">
@@ -93,22 +96,14 @@ export default function Home() {
         </div>
       </main>
     );
-  }
-
-  if (screen === "onboarding") {
-    return <Onboarding initial={state.profile} onFinish={handleFinish} />;
-  }
-
-  if (screen === "generating") {
-    return <Generating storeName={getStore(state.profile.stores[0]).name} onDone={handleGenerated} />;
-  }
-
-  if (screen === "catalog") {
-    return <RecipeCatalog profile={state.profile} onClose={() => setScreen("plan")} />;
-  }
-
-  if (screen === "shopping") {
-    return (
+  } else if (screen === "onboarding") {
+    content = <Onboarding initial={state.profile} onFinish={handleFinish} />;
+  } else if (screen === "generating") {
+    content = <Generating storeName={getStore(state.profile.stores[0]).name} onDone={handleGenerated} />;
+  } else if (screen === "catalog") {
+    content = <RecipeCatalog profile={state.profile} onClose={() => setScreen("plan")} />;
+  } else if (screen === "shopping") {
+    content = (
       <ShoppingScreen
         plan={plan}
         profile={state.profile}
@@ -118,44 +113,50 @@ export default function Home() {
         onBack={() => setScreen("plan")}
       />
     );
+  } else {
+    content = (
+      <>
+        <PlanScreen
+          profile={state.profile}
+          plan={plan}
+          onOpenShopping={() => setScreen("shopping")}
+          onOpenCatalog={() => setScreen("catalog")}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onSelectDay={setActiveDay}
+          onReset={handleReset}
+        />
+
+        {activeDay !== null && plan.days[activeDay] && (
+          <DaySheet
+            day={plan.days[activeDay]}
+            profile={state.profile}
+            overrides={state.overrides}
+            plannedRecipeIds={plan.days.flatMap((day) => day.meals.map((meal) => meal.recipeId))}
+            onReplace={handleReplace}
+            onClose={() => setActiveDay(null)}
+          />
+        )}
+
+        {settingsOpen && (
+          <SettingsSheet
+            profile={state.profile}
+            plan={plan}
+            onChange={handleProfileChange}
+            onOpenCatalog={() => {
+              setSettingsOpen(false);
+              setScreen("catalog");
+            }}
+            onClose={() => setSettingsOpen(false)}
+            onReset={handleReset}
+          />
+        )}
+      </>
+    );
   }
 
   return (
-    <>
-      <PlanScreen
-        profile={state.profile}
-        plan={plan}
-        onOpenShopping={() => setScreen("shopping")}
-        onOpenCatalog={() => setScreen("catalog")}
-        onOpenSettings={() => setSettingsOpen(true)}
-        onSelectDay={setActiveDay}
-        onReset={handleReset}
-      />
-
-      {activeDay !== null && plan.days[activeDay] && (
-        <DaySheet
-          day={plan.days[activeDay]}
-          profile={state.profile}
-          overrides={state.overrides}
-          plannedRecipeIds={plan.days.flatMap((day) => day.meals.map((meal) => meal.recipeId))}
-          onReplace={handleReplace}
-          onClose={() => setActiveDay(null)}
-        />
-      )}
-
-      {settingsOpen && (
-        <SettingsSheet
-          profile={state.profile}
-          plan={plan}
-          onChange={handleProfileChange}
-          onOpenCatalog={() => {
-            setSettingsOpen(false);
-            setScreen("catalog");
-          }}
-          onClose={() => setSettingsOpen(false)}
-          onReset={handleReset}
-        />
-      )}
-    </>
+    <I18nProvider lang={state.lang} setLang={handleLangChange}>
+      {content}
+    </I18nProvider>
   );
 }

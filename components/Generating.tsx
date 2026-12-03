@@ -2,16 +2,18 @@
 
 import { useEffect, useState } from "react";
 import { ChefHat, CircleCheck, LoaderCircle, Sparkles } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 import { Container, ScreenShell } from "./ui";
 
 export default function Generating({ storeName, onDone }: { storeName: string; onDone: () => void }) {
+  const { t } = useI18n();
   const [done, setDone] = useState(0);
 
   const steps = [
-    `Дивимося актуальні ціни в «${storeName}»`,
-    "Рахуємо норму калорій та БЖВ",
-    "Прибираємо стоп-продукти та алергени",
-    "Підбираємо збалансовані страви на тиждень",
+    t("Дивимося актуальні ціни в «{store}»", { store: storeName }),
+    t("Рахуємо норму калорій та БЖВ"),
+    t("Прибираємо стоп-продукти та алергени"),
+    t("Підбираємо збалансовані страви на тиждень"),
   ];
 
   useEffect(() => {
@@ -33,8 +35,8 @@ export default function Generating({ storeName, onDone }: { storeName: string; o
             <ChefHat size={40} className="text-accent-deep" />
             <LoaderCircle size={22} className="absolute -bottom-1 -right-1 animate-spin text-accent" />
           </div>
-          <h1 className="text-[26px] font-extrabold leading-tight">Готуємо ваш раціон</h1>
-          <p className="mt-2 text-sm text-muted">Це займе кілька секунд</p>
+          <h1 className="text-[26px] font-extrabold leading-tight">{t("Готуємо ваш раціон")}</h1>
+          <p className="mt-2 text-sm text-muted">{t("Це займе кілька секунд")}</p>
 
           <div className="mt-8 space-y-3 text-left">
             {steps.map((step, index) => {
@@ -61,7 +63,7 @@ export default function Generating({ storeName, onDone }: { storeName: string; o
           </div>
 
           <div className="mt-8 flex items-center justify-center gap-2 text-xs font-bold text-accent-deep animate-pulse">
-            <Sparkles size={15} /> Плануємо 7 днів уперед
+            <Sparkles size={15} /> {t("Плануємо 7 днів уперед")}
           </div>
         </div>
       </Container>

@@ -1,4 +1,5 @@
-import type { Profile } from "./types";
+import { detectLang } from "./i18n";
+import type { Lang, Profile } from "./types";
 
 const STORAGE_KEY = "smak-tyzhden-v1";
 
@@ -21,6 +22,7 @@ export type StoredState = {
   overrides: Record<string, string>;
   checked: string[];
   onboarded: boolean;
+  lang: Lang;
 };
 
 export const DEFAULT_STATE: StoredState = {
@@ -28,22 +30,24 @@ export const DEFAULT_STATE: StoredState = {
   overrides: {},
   checked: [],
   onboarded: false,
+  lang: "uk",
 };
 
 export function loadState(): StoredState {
   if (typeof window === "undefined") return DEFAULT_STATE;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_STATE;
+    if (!raw) return { ...DEFAULT_STATE, lang: detectLang() };
     const parsed = JSON.parse(raw) as Partial<StoredState>;
     return {
       profile: { ...DEFAULT_PROFILE, ...(parsed.profile ?? {}), meals: { ...DEFAULT_PROFILE.meals, ...(parsed.profile?.meals ?? {}) } },
       overrides: parsed.overrides ?? {},
       checked: parsed.checked ?? [],
       onboarded: parsed.onboarded ?? false,
+      lang: parsed.lang === "en" || parsed.lang === "ru" ? parsed.lang : detectLang(),
     };
   } catch {
-    return DEFAULT_STATE;
+    return { ...DEFAULT_STATE, lang: detectLang() };
   }
 }
 

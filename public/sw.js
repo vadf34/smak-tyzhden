@@ -1,6 +1,6 @@
 // Bump the version whenever the shell changes: the app ships as an APK, so a
 // stale cache would keep showing an old interface after an update.
-const VERSION = "v3";
+const VERSION = "v4";
 const CACHE = `smak-tyzhden-${VERSION}`;
 const SHELL = ["/", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
 

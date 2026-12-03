@@ -1,4 +1,5 @@
 import { CATALOG_PRODUCTS, CATALOG_RECIPES, CATALOG_SOURCE } from "./catalog";
+import { AUTHORED_RECIPE_I18N } from "./recipe-i18n";
 import type { Product, Recipe, Store } from "./types";
 
 export { CATALOG_SOURCE };
@@ -27,6 +28,79 @@ export const SHOPPING_CATEGORIES = [
   CATEGORY_DAIRY,
   CATEGORY_OTHER,
 ];
+
+const PRODUCT_I18N: Record<string, { en: string; ru: string }> = {
+  chicken_fillet: { en: "Chilled chicken fillet", ru: "Филе куриное охлаждённое" },
+  chicken_thigh: { en: "Chicken thigh", ru: "Бедро куриное" },
+  turkey_fillet: { en: "Turkey fillet", ru: "Филе индейки" },
+  beef: { en: "Beef (shoulder)", ru: "Говядина (лопатка)" },
+  pork: { en: "Pork (neck)", ru: "Свинина (шея)" },
+  chicken_liver: { en: "Chicken liver", ru: "Печень куриная" },
+  salmon: { en: "Salmon fillet", ru: "Лосось филе" },
+  cod: { en: "Cod fillet", ru: "Треска филе" },
+  tuna_can: { en: "Canned tuna, about 185 g", ru: "Тунец консервированный, ок. 185 г" },
+  shrimp: { en: "Chilled shrimp", ru: "Креветки охлаждённые" },
+  eggs: { en: "Chicken eggs, size L", ru: "Яйца куриные С0" },
+  potatoes: { en: "Potatoes", ru: "Картофель" },
+  carrots: { en: "Carrots", ru: "Морковь" },
+  onions: { en: "Onions", ru: "Лук" },
+  cabbage: { en: "White cabbage", ru: "Капуста белокочанная" },
+  beets: { en: "Beetroot", ru: "Свёкла" },
+  tomatoes: { en: "Tomatoes", ru: "Томаты" },
+  cucumbers: { en: "Cucumbers", ru: "Огурцы" },
+  pepper: { en: "Sweet pepper", ru: "Перец сладкий" },
+  zucchini: { en: "Zucchini", ru: "Кабачок" },
+  eggplant: { en: "Eggplant", ru: "Баклажан" },
+  mushrooms: { en: "Button mushrooms", ru: "Грибы шампиньоны" },
+  greens: { en: "Herbs (dill, parsley)", ru: "Зелень (укроп, петрушка)" },
+  lettuce: { en: "Leaf lettuce", ru: "Салат листовой" },
+  spinach: { en: "Spinach", ru: "Шпинат" },
+  cilantro: { en: "Cilantro", ru: "Кинза" },
+  broccoli: { en: "Broccoli", ru: "Брокколи" },
+  frozen_veg: { en: "Frozen vegetable mix", ru: "Овощная смесь замороженная" },
+  garlic: { en: "Garlic", ru: "Чеснок" },
+  apples: { en: "Apples", ru: "Яблоки" },
+  bananas: { en: "Bananas", ru: "Бананы" },
+  lemons: { en: "Lemons", ru: "Лимоны" },
+  oranges: { en: "Oranges", ru: "Апельсины" },
+  avocado: { en: "Avocado", ru: "Авокадо" },
+  buckwheat: { en: "Buckwheat groats", ru: "Гречка ядрица" },
+  rice: { en: "Long-grain rice", ru: "Рис длиннозёрный" },
+  pasta: { en: "Pasta", ru: "Макароны" },
+  oats: { en: "Rolled oats", ru: "Овсяные хлопья" },
+  millet: { en: "Millet", ru: "Пшено" },
+  barley: { en: "Pearl barley", ru: "Перловка" },
+  flour: { en: "Wheat flour", ru: "Мука пшеничная" },
+  bread: { en: "Whole-grain bread, 400 g", ru: "Хлеб цельнозерновой, 400 г" },
+  breadcrumbs: { en: "Breadcrumbs", ru: "Сухари панировочные" },
+  chickpeas: { en: "Chickpeas", ru: "Нут" },
+  lentils: { en: "Lentils", ru: "Чечевица" },
+  canned_tomatoes: { en: "Canned tomatoes", ru: "Томаты консервированные" },
+  olives: { en: "Olives", ru: "Оливки" },
+  honey: { en: "Honey", ru: "Мёд" },
+  nuts: { en: "Walnuts", ru: "Орехи грецкие" },
+  peanut_butter: { en: "Peanut butter", ru: "Арахисовое масло" },
+  sesame: { en: "Sesame seeds", ru: "Семена кунжута" },
+  gluten_free_pasta: { en: "Gluten-free pasta", ru: "Макароны без глютена" },
+  tofu: { en: "Tofu", ru: "Тофу" },
+  soy_milk: { en: "Soy milk", ru: "Соевое молоко" },
+  milk: { en: "Milk 2.5%", ru: "Молоко 2,5%" },
+  kefir: { en: "Kefir 2.5%", ru: "Кефир 2,5%" },
+  yogurt: { en: "Plain yogurt, 130 g", ru: "Йогурт натуральный, 130 г" },
+  cottage_cheese: { en: "Cottage cheese 5%", ru: "Творог 5%" },
+  cheese: { en: "Hard cheese", ru: "Сыр твёрдый" },
+  butter: { en: "Butter 82.5%", ru: "Масло сливочное 82,5%" },
+  sour_cream: { en: "Sour cream 20%", ru: "Сметана 20%" },
+  olive_oil: { en: "Olive oil", ru: "Масло оливковое" },
+  sunflower_oil: { en: "Sunflower oil", ru: "Масло подсолнечное" },
+  soy_sauce: { en: "Soy sauce", ru: "Соевый соус" },
+  vinegar: { en: "Apple cider vinegar", ru: "Уксус яблочный" },
+  sugar: { en: "Sugar", ru: "Сахар" },
+  water: { en: "Drinking water", ru: "Вода питьевая" },
+  salt: { en: "Salt", ru: "Соль" },
+  spices: { en: "Mixed spices", ru: "Специи универсальные" },
+  pepper_spice: { en: "Ground pepper", ru: "Перец молотый" },
+};
 
 export const PRODUCTS: Product[] = [
   // М'ясо, риба, яйця
@@ -108,7 +182,10 @@ export const PRODUCTS: Product[] = [
   { id: "salt", name: "Сіль", emoji: "🧂", category: CATEGORY_OTHER, unit: "kg", price: 18, pantry: true },
   { id: "spices", name: "Спеції універсальні", emoji: "🌶️", category: CATEGORY_OTHER, unit: "pcs", price: 65 },
   { id: "pepper_spice", name: "Перець мелений", emoji: "🌶️", category: CATEGORY_OTHER, unit: "pcs", price: 55 },
-];
+].map((product): Product => {
+  const text = PRODUCT_I18N[product.id];
+  return (text ? { ...product, nameI18n: text } : product) as Product;
+});
 
 const CURATED_PRODUCT_IDS = new Set(PRODUCTS.map((p) => p.id));
 const CATALOG_EXTRA_PRODUCTS = CATALOG_PRODUCTS.filter((p) => !CURATED_PRODUCT_IDS.has(p.id));
@@ -452,6 +529,8 @@ const CORE_CATEGORIES: Record<string, string> = {
 for (const recipe of CORE_RECIPES) {
   recipe.category = CORE_CATEGORIES[recipe.id] ?? recipe.category;
   recipe.servings = 1;
+  const text = AUTHORED_RECIPE_I18N[recipe.id];
+  if (text) recipe.i18n = text;
 }
 
 export const RECIPES: Recipe[] = [...CORE_RECIPES, ...CATALOG_RECIPES];
